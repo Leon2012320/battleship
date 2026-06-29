@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schiffe Versenken · Sonar Command</title>
+  <meta name="description" content="Schiffe Versenken für zwei Spieler – Hotseat am selben Gerät, abwechselnde Züge." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307263A'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23F6B53C' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%2343D9E6' stroke-width='1.5'/%3E%3Cline x1='16' y1='4' x2='16' y2='28' stroke='%23F6B53C' stroke-width='1'/%3E%3Cline x1='4' y1='16' x2='28' y2='16' stroke='%23F6B53C' stroke-width='1'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <button id="soundToggle" class="sound-toggle" type="button" aria-pressed="true" title="Ton an/aus">
+    <span class="sound-icon">🔊</span><span class="sr-only">Ton umschalten</span>
+  </button>
+
+  <!-- ============ MENÜ ============ -->
+  <section id="screen-menu" class="screen screen--menu is-active">
+    <div class="menu-grid">
+      <div class="menu-intro">
+        <p class="eyebrow">Hotseat · 2 Spieler · ein Gerät</p>
+        <h1 class="title">Schiffe<br />Versenken</h1>
+        <p class="lede">Baut eure Flotten, übergebt das Gerät und feuert abwechselnd, bis nur eine Flotte über Wasser bleibt.</p>
+
+        <form id="menu-form" class="menu-form" autocomplete="off">
+          <div class="field">
+            <label for="p1name">Spieler 1</label>
+            <input id="p1name" name="p1name" type="text" maxlength="16" placeholder="Kapitän Blau" />
+          </div>
+          <div class="field">
+            <label for="p2name">Spieler 2</label>
+            <input id="p2name" name="p2name" type="text" maxlength="16" placeholder="Kapitän Rot" />
+          </div>
+
+          <label class="switch">
+            <input id="opt-extra" type="checkbox" />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-text">Bei Treffer nochmal feuern</span>
+          </label>
+
+          <button id="btn-start" class="btn btn--primary" type="submit">Klar zum Gefecht</button>
+        </form>
+
+        <p class="hint">Tipp: Beim Platzieren mit <kbd>R</kbd> oder Rechtsklick drehen.</p>
+      </div>
+
+      <div class="menu-visual" aria-hidden="true">
+        <div class="radar">
+          <div class="radar-ring radar-ring--1"></div>
+          <div class="radar-ring radar-ring--2"></div>
+          <div class="radar-ring radar-ring--3"></div>
+          <div class="radar-cross radar-cross--h"></div>
+          <div class="radar-cross radar-cross--v"></div>
+          <div class="radar-sweep"></div>
+          <span class="radar-blip" style="--bx:64%;--by:30%"></span>
+          <span class="radar-blip" style="--bx:38%;--by:58%"></span>
+          <span class="radar-blip" style="--bx:72%;--by:68%"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLATZIERUNG ============ -->
+  <section id="screen-placement" class="screen screen--placement">
+    <header class="phase-head">
+      <span class="phase-tag" id="place-tag">Aufstellung</span>
+      <h2 class="phase-title"><span id="place-name">Spieler 1</span>, positioniere deine Flotte</h2>
+      <p class="phase-sub">Schiff aus dem Dock wählen, Feld anvisieren, klicken. Drehen mit <kbd>R</kbd>.</p>
+    </header>
+
+    <div class="placement-layout">
+      <div class="board-wrap">
+        <div id="place-board" class="board"></div>
+      </div>
+
+      <aside class="dock">
+        <h3 class="dock-title">Werft</h3>
+        <ul id="dock-list" class="dock-list"></ul>
+        <div class="dock-actions">
+          <button id="btn-rotate" class="btn btn--ghost" type="button">Drehen</button>
+          <button id="btn-random" class="btn btn--ghost" type="button">Zufällig</button>
+          <button id="btn-reset" class="btn btn--ghost" type="button">Leeren</button>
+        </div>
+        <button id="btn-ready" class="btn btn--primary" type="button" disabled>Flotte bereit</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ ÜBERGABE ============ -->
+  <section id="screen-pass" class="screen screen--pass">
+    <div class="pass-card">
+      <div class="pass-icon" aria-hidden="true">🤝</div>
+      <p class="pass-eyebrow">Übergabe</p>
+      <h2 class="pass-title">Gib das Gerät an<br /><span id="pass-name">Spieler 2</span></h2>
+      <p class="pass-sub">Niemand sonst schaut auf den Bildschirm – sonst ist die Flotte verraten.</p>
+      <button id="btn-reveal" class="btn btn--primary" type="button">Bereit – anzeigen</button>
+    </div>
+  </section>
+
+  <!-- ============ GEFECHT ============ -->
+  <section id="screen-battle" class="screen screen--battle">
+    <header class="battle-head">
+      <div class="turn-flag">
+        <span class="turn-label">Am Zug</span>
+        <span id="turn-name" class="turn-name">Spieler 1</span>
+      </div>
+      <p id="battle-msg" class="battle-msg" role="status" aria-live="polite">Feuer frei – wähle ein Zielfeld.</p>
+    </header>
+
+    <div class="battle-layout">
+      <div class="battle-main">
+        <div class="board-caption">
+          <h3>Feindgewässer</h3>
+          <span id="enemy-status" class="board-meta">Schiffe übrig: 5</span>
+        </div>
+        <div class="board-wrap board-wrap--target">
+          <div id="enemy-board" class="board board--target"></div>
+        </div>
+      </div>
+
+      <aside class="battle-side">
+        <div class="board-caption">
+          <h3>Deine Flotte</h3>
+          <span id="own-status" class="board-meta">Intakt: 5</span>
+        </div>
+        <div class="board-wrap board-wrap--mini">
+          <div id="own-board" class="board board--mini"></div>
+        </div>
+        <div class="fleet-status" id="fleet-status"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ SIEG ============ -->
+  <div id="screen-over" class="overlay">
+    <div class="over-card">
+      <div class="over-burst" aria-hidden="true">🎉</div>
+      <p class="over-eyebrow">Gefecht entschieden</p>
+      <h2 class="over-title"><span id="winner-name">Spieler 1</span><br />hat gesiegt!</h2>
+      <dl id="over-stats" class="over-stats"></dl>
+      <div class="over-actions">
+        <button id="btn-rematch" class="btn btn--primary" type="button">Revanche</button>
+        <button id="btn-menu" class="btn btn--ghost" type="button">Hauptmenü</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
