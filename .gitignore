@@ -1,0 +1,7 @@
+# Claude Code / Tooling – nicht Teil des Spiels
+.claude/
+skills-lock.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
